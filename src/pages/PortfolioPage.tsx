@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { ContactSheet } from '../components/work/ContactSheet';
-import { isAiMotionWork, isPublicWork, normalizeWork, sortWorks } from '../utils/work';
+import { groupPublicWorks, normalizeWork } from '../utils/work';
 
 type FilterType = 'semua' | 'video' | 'ai-motion' | 'desain';
 
@@ -32,18 +32,13 @@ export const PortfolioPage: React.FC = () => {
     document.title = 'Karya — Portofolio Muhammad Andra Kusuma Ramadhan';
   }, []);
 
-  // Filter hanya item publik (Video Editing & Desain, bukan showreel)
-  const publicItems = portfolioItems.filter(isPublicWork).sort(sortWorks);
+  // Kelompokkan karya publik sesuai urutan tampilan: Video Editing -> AI & Motion 3D -> Desain
+  const grouped = groupPublicWorks(portfolioItems);
+  const publicItems = grouped.ordered;
 
-  const videoManualWorks = publicItems
-    .filter((item) => item.category === 'Video Editing' && !isAiMotionWork(item))
-    .map(normalizeWork);
-  const aiMotionWorks = publicItems
-    .filter((item) => item.category === 'Video Editing' && isAiMotionWork(item))
-    .map(normalizeWork);
-  const desainWorks = publicItems
-    .filter((item) => item.category === 'Desain')
-    .map(normalizeWork);
+  const videoManualWorks = grouped.videoManual.map(normalizeWork);
+  const aiMotionWorks = grouped.aiMotion.map(normalizeWork);
+  const desainWorks = grouped.desain.map(normalizeWork);
 
   const countByFilter: Record<FilterType, number> = {
     semua: publicItems.length,

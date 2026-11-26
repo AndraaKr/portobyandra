@@ -84,3 +84,20 @@ export function isAiMotionWork(item: { aiAssisted?: boolean; tools?: string[]; c
       /\bai\b/.test(t)
   );
 }
+
+/**
+ * Mengelompokkan karya publik sesuai urutan tampilan di halaman Karya:
+ * Video Editing (manual) -> AI & Motion 3D -> Desain.
+ */
+export function groupPublicWorks(items: PortfolioItem[]) {
+  const sorted = items.filter(isPublicWork).sort(sortWorks);
+  const videoManual = sorted.filter((i) => i.category === 'Video Editing' && !isAiMotionWork(i));
+  const aiMotion = sorted.filter((i) => i.category === 'Video Editing' && isAiMotionWork(i));
+  const desain = sorted.filter((i) => i.category === 'Desain');
+  return {
+    videoManual,
+    aiMotion,
+    desain,
+    ordered: [...videoManual, ...aiMotion, ...desain],
+  };
+}

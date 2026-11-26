@@ -3,13 +3,13 @@ import { ArrowUpRight } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { MediaFrame } from '../components/work/MediaFrame';
 import { WorkMeta } from '../components/work/WorkMeta';
-import { isPublicWork, normalizeWork, sortWorks } from '../utils/work';
+import { groupPublicWorks, normalizeWork } from '../utils/work';
 
 export const WorkDetailPage: React.FC = () => {
   const { portfolioItems, activeWorkSlug, setActiveTab, openWork, getMarketingResultForWork } = usePortfolio();
 
-  // Daftar karya publik yang terurut
-  const publicItems = portfolioItems.filter(isPublicWork).sort(sortWorks);
+  // Urutan karya mengikuti urutan tampilan di halaman Karya (Video Editing -> AI & Motion 3D -> Desain)
+  const publicItems = groupPublicWorks(portfolioItems).ordered;
 
   // Cari index dan item berdasarkan slug
   const currentIndex = publicItems.findIndex((p) => p.slug === activeWorkSlug);
