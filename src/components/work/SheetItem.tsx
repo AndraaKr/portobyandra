@@ -1,9 +1,8 @@
 import React from 'react';
-import type { Work } from '../../utils/work';
+import { isAiMotionWork, type Work } from '../../utils/work';
 import { MediaFrame } from './MediaFrame';
 import { Play } from 'lucide-react';
 import { useInViewOnce } from '../../lib/useInViewOnce';
-import { usePortfolio } from '../../context/PortfolioContext';
 
 interface SheetItemProps {
   work: Work;
@@ -17,7 +16,6 @@ interface SheetItemProps {
 
 export const SheetItem: React.FC<SheetItemProps> = ({
   work,
-  index,
   openWork,
   priority = false,
   layout = 'sheet',
@@ -26,11 +24,8 @@ export const SheetItem: React.FC<SheetItemProps> = ({
 }) => {
   const [ref, inView] = useInViewOnce<HTMLDivElement>(0.05, priority);
   const isFrameInView = priority || inView;
-  const { getMarketingResultForWork } = usePortfolio();
-  const marketingResult = getMarketingResultForWork ? getMarketingResultForWork(work) : undefined;
-  const hasMarketingResult = Boolean(marketingResult || (work.metrics && work.metrics.toLowerCase().includes('view')));
+  const isAi = isAiMotionWork(work);
 
-  const indexStr = String(index + 1).padStart(2, '0');
   const ar = aspectRatio === 'original'
     ? `${work.mediaWidth} / ${work.mediaHeight}`
     : '0.75';
@@ -38,23 +33,24 @@ export const SheetItem: React.FC<SheetItemProps> = ({
     ? `${work.mediaWidth} / ${work.mediaHeight}`
     : '3 / 4';
 
-  // Peran
-  const roleText = work.roles && work.roles.length > 0
-    ? work.roles.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(' / ')
-    : '—';
-
   // Durasi
-  const durationText = work.mediaType === 'image'
-    ? 'Statis'
-    : work.durationSeconds
-    ? `${String(Math.floor(work.durationSeconds / 60)).padStart(2, '0')}:${String(work.durationSeconds % 60).padStart(2, '0')}`
-    : '—';
+  const durationText =
+    work.mediaType === 'video' && work.durationSeconds
+      ? `${String(Math.floor(work.durationSeconds / 60)).padStart(2, '0')}:${String(
+          work.durationSeconds % 60
+        ).padStart(2, '0')}`
+      : null;
 
-  // Klien & Tahun
-  const clientText = work.client || '—';
-  const yearText = work.workYear ? String(work.workYear) : '—';
+  // Label kategori ringkas yang akurat (Video Editing vs AI & Motion 3D vs Desain)
+  const categoryLabel =
+    work.category === 'Desain'
+      ? 'Desain'
+      : isAi
+      ? 'AI & Motion 3D'
+      : 'Video Editing';
 
-  const metadataLine = `${roleText} · ${durationText} · ${clientText} · ${yearText}`;
+  const yearText = work.workYear ? String(work.workYear) : null;
+  const metadataLine = [categoryLabel, yearText].filter(Boolean).join(' · ');
 
   const handleClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -66,8 +62,8 @@ export const SheetItem: React.FC<SheetItemProps> = ({
   };
 
   const rootClass = layout === 'grid'
-    ? `group relative flex flex-col w-full ${className}`
-    : `sheet__item group relative flex flex-col ${className}`;
+    ? `group accent-row relative flex flex-col w-full ${className}`
+    : `sheet__item group accent-row relative flex flex-col ${className}`;
 
   return (
     <div
@@ -75,24 +71,22 @@ export const SheetItem: React.FC<SheetItemProps> = ({
       className={rootClass}
       style={{ '--ar': ar } as React.CSSProperties}
     >
-      {/* Container Poster Media 3:4 — animasi frame-step M2 hanya pada frame media */}
+      {/* Container Poster Media 3:4 — Bingkai Garis Rambut Editorial Swiss */}
       <div
-        className={`relative w-full overflow-hidden bg-paper-2 frame-step ${isFrameInView ? 'in-view' : ''}`}
+        className={`relative w-full overflow-hidden bg-paper-2 border border-rule frame-step ${isFrameInView ? 'in-view' : ''}`}
         style={{ aspectRatio: containerAspect }}
       >
         <MediaFrame work={work} variant="index" priority={priority} aspectRatio={aspectRatio} />
 
-        {/* Chip 'Ada hasil' di Sudut Kiri-Atas (Petunjuk Ringan untuk Perekrut Marketing) */}
-        {hasMarketingResult && (
-          <div className="absolute top-2 left-2 pointer-events-none z-10">
-            <span className="media-chip font-bold">
-              Ada hasil
-            </span>
+        {/* Chip AI ringkas di Sudut Kanan-Atas (Khusus karya AI / Motion 3D) */}
+        {isAi && (
+          <div className="absolute top-2 right-2 pointer-events-none z-10">
+            <span className="media-chip font-bold">AI</span>
           </div>
         )}
 
         {/* Chip Durasi Video di Sudut Kiri-Bawah */}
-        {work.mediaType === 'video' && (
+        {work.mediaType === 'video' && durationText && (
           <div className="absolute bottom-2 left-2 pointer-events-none z-10">
             <span className="media-chip">
               <Play className="w-3 h-3 fill-ink stroke-none" />
@@ -101,35 +95,23 @@ export const SheetItem: React.FC<SheetItemProps> = ({
           </div>
         )}
 
-        {/* Chip AI di Sudut Kanan-Bawah */}
-        {work.aiAssisted && (
-          <div className="absolute bottom-2 right-2 pointer-events-none z-10">
-            <span className="media-chip font-bold">
-              AI
-            </span>
-          </div>
-        )}
-
         {/* M4: Tanda Potong (Crop Marks) Overlay saat Hover/Fokus */}
         <div className="crop-overlay" aria-hidden="true" />
       </div>
 
-      {/* Caption di Bawah Poster */}
-      <div className="pt-2.5 pb-1 space-y-1">
-        <div className="flex items-baseline gap-2">
-          <span className="label-mono text-xs text-ink-2 font-bold shrink-0">{indexStr}</span>
-          <h3 className="font-sans text-base text-ink font-semibold leading-snug line-clamp-2 text-balance">
-            <a
-              href={`#portofolio/${work.slug}`}
-              onClick={handleClick}
-              className="text-ink hover:underline focus:outline-none after:absolute after:inset-0 after:z-10"
-            >
-              {work.title}
-            </a>
-          </h3>
-        </div>
+      {/* Caption Bersih di Bawah Poster */}
+      <div className="pt-2.5 pb-1 space-y-0.5 min-w-0">
+        <h3 className="font-serif text-lg sm:text-xl text-ink font-semibold leading-snug line-clamp-2 text-balance">
+          <a
+            href={`#portofolio/${work.slug}`}
+            onClick={handleClick}
+            className="text-ink accent-row-target focus:outline-none after:absolute after:inset-0 after:z-10"
+          >
+            {work.title}
+          </a>
+        </h3>
 
-        <p className="label-mono text-xs text-ink-2 line-clamp-1 truncate">
+        <p className="label-mono text-xs text-ink-2 truncate">
           {metadataLine}
         </p>
       </div>

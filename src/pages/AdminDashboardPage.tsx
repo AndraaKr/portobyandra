@@ -27,7 +27,9 @@ import {
   GraduationCap,
   Award,
   ChevronUp,
-  ChevronDown
+  ChevronDown,
+  Play,
+  Star,
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { Experience, PortfolioItem, ContactMessage, Certificate, MarketingResult, EducationItem, SkillCategory } from '../types';
@@ -38,7 +40,7 @@ import { ExperienceInlineEditor } from '../components/ExperienceInlineEditor';
 import { MarketingModal } from '../components/marketing/MarketingModal';
 import { downloadAtsCvPdf } from '../utils/generateAtsPdf';
 import { AtsCvModal } from '../components/AtsCvModal';
-import { normalizeWork, PUBLIC_CATEGORIES } from '../utils/work';
+import { normalizeWork, PUBLIC_CATEGORIES, isAiMotionWork, formatDuration } from '../utils/work';
 
 type AdminTab = 'portfolio' | 'marketing' | 'experience' | 'certificates' | 'messages' | 'backup' | 'account' | 'profile';
 
@@ -48,6 +50,7 @@ export const AdminDashboardPage: React.FC = () => {
     logoutAdmin, 
     setActiveTab, 
     portfolioItems, 
+    updatePortfolioItem,
     deletePortfolioItem, 
     marketingResults,
     addMarketingResult,
@@ -570,8 +573,20 @@ export const AdminDashboardPage: React.FC = () => {
 
   // Filter Portofolio
   const filteredPortfolio = portfolioItems.filter((item) => {
+    const isAi = item.category === 'Video Editing' && isAiMotionWork(item);
+    const isNonPublic = !PUBLIC_CATEGORIES.includes(item.category as any);
+
     const matchesCategory =
-      selectedCategoryFilter === 'Semua' || item.category === selectedCategoryFilter;
+      selectedCategoryFilter === 'Semua'
+        ? true
+        : selectedCategoryFilter === 'Video Editing'
+        ? item.category === 'Video Editing' && !isAi
+        : selectedCategoryFilter === 'AI & Motion 3D'
+        ? isAi
+        : selectedCategoryFilter === 'Non-Publik'
+        ? isNonPublic
+        : item.category === selectedCategoryFilter;
+
     const matchesSearch =
       item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
       item.tools.some((t) => t.toLowerCase().includes(searchTerm.toLowerCase()));
@@ -759,7 +774,7 @@ export const AdminDashboardPage: React.FC = () => {
           {/* Filters & Search */}
           <div className="flex flex-col md:flex-row items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1 label-mono">
-              {['Semua', 'Desain', 'Video Editing', 'UI/UX Desain', 'Web Development'].map((cat) => (
+              {['Semua', 'Video Editing', 'AI & Motion 3D', 'Desain', 'Non-Publik'].map((cat) => (
                 <button
                   key={cat}
                   type="button"
@@ -793,6 +808,8 @@ export const AdminDashboardPage: React.FC = () => {
               const isCurrentlyEditing = editingPortfolioId === item.id;
               const norm = normalizeWork(item);
               const isNonPublic = !PUBLIC_CATEGORIES.includes(item.category as any);
+              const isAi = item.category === 'Video Editing' && isAiMotionWork(item);
+              const missingCritical = norm.incomplete.filter((f) => f === 'poster' || f === 'video');
 
               return (
                 <div
@@ -804,9 +821,9 @@ export const AdminDashboardPage: React.FC = () => {
                   }}
                 >
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div className="flex items-start gap-4">
-                      {/* Media Thumb */}
-                      <div className="w-16 h-12 border border-rule shrink-0 overflow-hidden flex items-center justify-center" style={{ backgroundColor: 'var(--paper-2)' }}>
+                    <div className="flex items-start gap-4 min-w-0">
+                      {/* Media Thumb + Overlay Chips */}
+                      <div className="relative w-24 h-16 sm:w-32 sm:h-20 border border-rule shrink-0 overflow-hidden flex items-center justify-center bg-paper-2">
                         {item.posterUrl || item.imageUrl ? (
                           <img
                             src={item.posterUrl || item.imageUrl}
@@ -814,16 +831,22 @@ export const AdminDashboardPage: React.FC = () => {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <span className="label-mono text-xs text-ink-2">NO POSTER</span>
+                          <span className="label-mono text-xs text-ink-2">KOSONG</span>
+                        )}
+                        {isAi && (
+                          <span className="media-chip font-bold absolute top-1 right-1">AI</span>
+                        )}
+                        {item.mediaType === 'video' && item.durationSeconds != null && (
+                          <span className="media-chip absolute bottom-1 left-1">
+                            <Play className="w-2.5 h-2.5 fill-ink stroke-none" />
+                            <span>{formatDuration(item.durationSeconds)}</span>
+                          </span>
                         )}
                       </div>
 
-                      <div className="space-y-1">
+                      <div className="space-y-1.5 min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3
-                            className="font-bold text-sm text-ink"
-                            style={{ fontFamily: 'var(--font-display)' }}
-                          >
+                          <h3 className="font-serif font-semibold text-lg sm:text-xl text-ink leading-snug truncate">
                             {item.title}
                           </h3>
 
@@ -833,21 +856,15 @@ export const AdminDashboardPage: React.FC = () => {
                             </span>
                           )}
 
-                          {item.featured && (
-                            <span className="label-mono text-xs px-1.5 py-0.5 border border-rule">
-                              UNGGULAN
-                            </span>
-                          )}
-
                           {isNonPublic && (
                             <span className="label-mono text-xs px-1.5 py-0.5 border border-rule font-semibold">
                               NON-PUBLIK
                             </span>
                           )}
 
-                          {norm.incomplete.length > 0 && (
+                          {missingCritical.length > 0 && (
                             <span className="label-mono text-xs px-1.5 py-0.5 border border-rule">
-                              BELUM LENGKAP: {norm.incomplete.join(', ')}
+                              MEDIA KURANG: {missingCritical.join(', ')}
                             </span>
                           )}
 
@@ -859,25 +876,25 @@ export const AdminDashboardPage: React.FC = () => {
                         </div>
 
                         <div className="label-mono text-xs text-ink-2 flex flex-wrap items-center gap-2">
-                          <span>{item.category}</span>
-                          <span>·</span>
-                          <span>{item.mediaType}</span>
-                          {item.client && (
-                            <>
-                              <span>·</span>
-                              <span>Klien: {item.client}</span>
-                            </>
-                          )}
+                          <span className="text-ink font-semibold">
+                            {isAi ? 'AI & Motion 3D' : item.category}
+                          </span>
                           {item.workYear && (
                             <>
                               <span>·</span>
-                              <span>Tahun: {item.workYear}</span>
+                              <span>{item.workYear}</span>
+                            </>
+                          )}
+                          {item.client && (
+                            <>
+                              <span>·</span>
+                              <span>{item.client}</span>
                             </>
                           )}
                           {item.tools?.length > 0 && (
                             <>
                               <span>·</span>
-                              <span>{item.tools.slice(0, 3).join(', ')}</span>
+                              <span className="truncate">{item.tools.slice(0, 3).join(', ')}</span>
                             </>
                           )}
                         </div>
@@ -885,7 +902,21 @@ export const AdminDashboardPage: React.FC = () => {
                     </div>
 
                     {/* Actions */}
-                    <div className="flex items-center gap-2 self-end sm:self-center">
+                    <div className="flex flex-wrap items-center gap-2 self-end sm:self-center shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => updatePortfolioItem(item.id, { featured: !item.featured })}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-rule label-mono text-xs cursor-pointer transition-colors duration-150"
+                        style={{
+                          backgroundColor: item.featured ? 'var(--ink)' : 'transparent',
+                          color: item.featured ? 'var(--paper)' : 'var(--ink)',
+                        }}
+                        title="Tampilkan / sembunyikan di Beranda"
+                      >
+                        <Star className={`w-3.5 h-3.5 ${item.featured ? 'fill-paper' : ''}`} />
+                        <span>Beranda</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() =>
@@ -893,7 +924,7 @@ export const AdminDashboardPage: React.FC = () => {
                             ? toggleInlineEditPortfolio(item.id)
                             : handleEditPortfolioModal(item)
                         }
-                        className="btn-primary text-xs py-1 px-3"
+                        className="btn-primary py-1.5 px-3"
                       >
                         <Edit3 className="w-3.5 h-3.5" />
                         <span>{isCurrentlyEditing ? 'Tutup' : 'Edit'}</span>
@@ -902,8 +933,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => handleDeletePortfolio(item.id, item.title)}
-                        className="btn-primary text-xs py-1 px-3"
-                        style={{ backgroundColor: 'transparent', color: 'var(--ink)', border: '1px solid var(--rule)' }}
+                        className="btn-secondary py-1.5 px-2.5"
                         title="Hapus karya"
                       >
                         <Trash2 className="w-3.5 h-3.5" />

@@ -7,7 +7,7 @@ export const ContactPage: React.FC = () => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
-  const [projectType, setProjectType] = useState('Video editing & motion');
+  const [projectType, setProjectType] = useState('Video Editing');
   const [message, setMessage] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{ type: 'BERHASIL' | 'GALAT'; text: string } | null>(null);
@@ -148,7 +148,7 @@ export const ContactPage: React.FC = () => {
 
             <div>
               <label htmlFor="contact-category" className="label-mono text-xs text-ink block mb-1">
-                Kategori
+                Kebutuhan Layanan
               </label>
               <select
                 id="contact-category"
@@ -156,9 +156,10 @@ export const ContactPage: React.FC = () => {
                 onChange={(e) => setProjectType(e.target.value)}
                 className="input-swiss h-12 cursor-pointer bg-transparent"
               >
-                <option value="Video editing & motion">Video editing &amp; motion</option>
-                <option value="Desain">Desain</option>
-                <option value="Digital marketing">Digital marketing</option>
+                <option value="Video Editing">Video Editing</option>
+                <option value="Konten AI">Konten AI</option>
+                <option value="Desain Grafis">Desain Grafis</option>
+                <option value="Sosial Media">Sosial Media</option>
                 <option value="Lainnya">Lainnya</option>
               </select>
             </div>

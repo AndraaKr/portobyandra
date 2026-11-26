@@ -1,201 +1,180 @@
 import React, { useState, useEffect } from 'react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { ContactSheet } from '../components/work/ContactSheet';
-import { WorkRow } from '../components/work/WorkRow';
-import { isPublicWork, normalizeWork, sortWorks, Work } from '../utils/work';
+import { isAiMotionWork, isPublicWork, normalizeWork, sortWorks } from '../utils/work';
 
-type FilterType = 'semua' | 'video' | 'desain';
-type ViewMode = 'lembar' | 'daftar';
+type FilterType = 'semua' | 'video' | 'ai-motion' | 'desain';
+
+const FILTER_META: Record<FilterType, { label: string; hint: string }> = {
+  semua: {
+    label: 'Semua',
+    hint: 'Seluruh karya publik: video editing manual, produksi AI & motion 3D, serta desain grafis.',
+  },
+  video: {
+    label: 'Video Editing',
+    hint: 'Editing manual dari footage asli — fokus pada pacing, storytelling, sound design, dan color grading.',
+  },
+  'ai-motion': {
+    label: 'AI & Motion 3D',
+    hint: 'Produksi video edukasi & animasi 3D menggunakan AI serta kode (Remotion / Three.js) untuk konten digital marketing.',
+  },
+  desain: {
+    label: 'Desain',
+    hint: 'Desain poster, materi promosi, dan komunikasi visual.',
+  },
+};
 
 export const PortfolioPage: React.FC = () => {
   const { portfolioItems, isLoadingData, openWork } = usePortfolio();
   const [filter, setFilter] = useState<FilterType>('semua');
-  const [viewMode, setViewMode] = useState<ViewMode>(() => {
-    if (typeof window === 'undefined') return 'lembar';
-    try {
-      const saved = localStorage.getItem('andrakr_view_mode');
-      return saved === 'daftar' ? 'daftar' : 'lembar';
-    } catch {
-      return 'lembar';
-    }
-  });
 
   useEffect(() => {
     document.title = 'Karya — Portofolio Muhammad Andra Kusuma Ramadhan';
   }, []);
 
-  const handleViewChange = (mode: ViewMode) => {
-    setViewMode(mode);
-    try {
-      localStorage.setItem('andrakr_view_mode', mode);
-    } catch {
-      // Ignore
-    }
-  };
-
   // Filter hanya item publik (Video Editing & Desain, bukan showreel)
   const publicItems = portfolioItems.filter(isPublicWork).sort(sortWorks);
 
-  const filteredItems = publicItems.filter((item) => {
-    if (filter === 'video') return item.category === 'Video Editing';
-    if (filter === 'desain') return item.category === 'Desain';
-    return true;
-  });
+  const videoManualWorks = publicItems
+    .filter((item) => item.category === 'Video Editing' && !isAiMotionWork(item))
+    .map(normalizeWork);
+  const aiMotionWorks = publicItems
+    .filter((item) => item.category === 'Video Editing' && isAiMotionWork(item))
+    .map(normalizeWork);
+  const desainWorks = publicItems
+    .filter((item) => item.category === 'Desain')
+    .map(normalizeWork);
 
-  const normalizedWorks = filteredItems.map(normalizeWork);
-  const totalCountStr = String(publicItems.length).padStart(2, '0');
+  const countByFilter: Record<FilterType, number> = {
+    semua: publicItems.length,
+    video: videoManualWorks.length,
+    'ai-motion': aiMotionWorks.length,
+    desain: desainWorks.length,
+  };
 
-  // Kelompokkan per tahun bila ada >= 2 tahun berbeda dan karya cukup banyak (>= 4)
-  const years = Array.from(
-    new Set(normalizedWorks.map((w) => w.workYear).filter((y): y is number => typeof y === 'number'))
-  ).sort((a, b) => b - a);
+  const allGroups = [
+    { key: 'video' as const, title: 'Video Editing', works: videoManualWorks },
+    { key: 'ai-motion' as const, title: 'AI & Motion 3D', works: aiMotionWorks },
+    { key: 'desain' as const, title: 'Desain', works: desainWorks },
+  ].filter((g) => g.works.length > 0);
 
-  const hasMultipleYears = normalizedWorks.length >= 4 && years.length >= 2;
+  const normalizedWorks =
+    filter === 'video'
+      ? videoManualWorks
+      : filter === 'ai-motion'
+      ? aiMotionWorks
+      : filter === 'desain'
+      ? desainWorks
+      : [...videoManualWorks, ...aiMotionWorks, ...desainWorks];
 
-  const worksByYear: { year?: number; works: Work[] }[] = hasMultipleYears
-    ? years.map((year) => ({
-        year,
-        works: normalizedWorks.filter((w) => w.workYear === year),
-      }))
-    : [{ works: normalizedWorks }];
+  const activeCountStr = String(normalizedWorks.length).padStart(2, '0');
+  const filterOrder: FilterType[] = ['semua', 'video', 'ai-motion', 'desain'];
 
   return (
     <div className="page py-8 md:py-16">
-      {/* Header Halaman: Judul, Hitungan, dan Kontrol */}
-      <div className="border-b border-rule pb-6 mb-8 flex flex-col md:flex-row md:items-baseline justify-between gap-6">
-        <div className="flex items-baseline gap-3">
-          <h1
-            className="text-ink font-serif tracking-tight select-none"
-            style={{
-              fontSize: 'var(--step-display-l)',
-              lineHeight: 0.92,
-              letterSpacing: '-0.03em',
-            }}
-          >
-            Karya
-          </h1>
-          <span className="label-mono text-sm text-ink-2 font-bold">
-            ({totalCountStr})
-          </span>
+      {/* Header Halaman: Judul, Deskripsi Singkat, & Filter Tanpa Scroll Samping */}
+      <div className="pb-6 mb-8 space-y-6">
+        <div className="space-y-2">
+          <div className="flex items-baseline gap-3">
+            <h1
+              className="text-ink font-serif tracking-tight select-none"
+              style={{
+                fontSize: 'var(--step-display-l)',
+                lineHeight: 0.92,
+                letterSpacing: '-0.03em',
+              }}
+            >
+              Karya
+            </h1>
+            <span className="font-serif text-xl sm:text-2xl text-vermilion font-bold">
+              ({activeCountStr})
+            </span>
+          </div>
+          <p className="font-sans text-xs sm:text-sm text-ink-2 max-w-xl leading-relaxed">
+            {FILTER_META[filter].hint}
+          </p>
         </div>
 
-        {/* Kontrol: Filter Kategori & Toggle Lembar/Daftar */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-6">
-          {/* Filter Baris Mono (Garis bawah vermilion pada filter aktif — aksen #2) */}
-          <div className="flex items-center gap-3 sm:gap-4 overflow-x-auto no-scrollbar py-1">
-            <button
-              type="button"
-              onClick={() => setFilter('semua')}
-              aria-pressed={filter === 'semua'}
-              className="cursor-pointer bg-transparent border-none p-0 pb-1 label-mono text-xs text-ink transition-opacity duration-120 min-h-[44px] flex items-center"
-              style={{
-                borderBottom: filter === 'semua' ? '2px solid var(--vermilion)' : '2px solid transparent',
-                fontWeight: filter === 'semua' ? 700 : 400,
-              }}
-            >
-              Semua
-            </button>
-            <span className="text-rule select-none">/</span>
-            <button
-              type="button"
-              onClick={() => setFilter('video')}
-              aria-pressed={filter === 'video'}
-              className="cursor-pointer bg-transparent border-none p-0 pb-1 label-mono text-xs text-ink transition-opacity duration-120 min-h-[44px] flex items-center"
-              style={{
-                borderBottom: filter === 'video' ? '2px solid var(--vermilion)' : '2px solid transparent',
-                fontWeight: filter === 'video' ? 700 : 400,
-              }}
-            >
-              Video
-            </button>
-            <span className="text-rule select-none">/</span>
-            <button
-              type="button"
-              onClick={() => setFilter('desain')}
-              aria-pressed={filter === 'desain'}
-              className="cursor-pointer bg-transparent border-none p-0 pb-1 label-mono text-xs text-ink transition-opacity duration-120 min-h-[44px] flex items-center"
-              style={{
-                borderBottom: filter === 'desain' ? '2px solid var(--vermilion)' : '2px solid transparent',
-                fontWeight: filter === 'desain' ? 700 : 400,
-              }}
-            >
-              Desain
-            </button>
-          </div>
-
-          {/* Toggle Tampilan (Lembar / Daftar) — Disembunyikan di HP (< 768px) */}
-          <div className="hidden md:flex items-center gap-2 pl-4 border-l border-rule">
-            <button
-              type="button"
-              onClick={() => handleViewChange('lembar')}
-              aria-pressed={viewMode === 'lembar'}
-              className={`label-mono text-xs cursor-pointer bg-transparent border-none p-0 pb-0.5 transition-opacity duration-120 min-h-[44px] flex items-center ${
-                viewMode === 'lembar' ? 'text-ink font-bold border-b border-ink' : 'text-ink-2 hover:text-ink'
-              }`}
-            >
-              Lembar
-            </button>
-            <span className="text-rule select-none">/</span>
-            <button
-              type="button"
-              onClick={() => handleViewChange('daftar')}
-              aria-pressed={viewMode === 'daftar'}
-              className={`label-mono text-xs cursor-pointer bg-transparent border-none p-0 pb-0.5 transition-opacity duration-120 min-h-[44px] flex items-center ${
-                viewMode === 'daftar' ? 'text-ink font-bold border-b border-ink' : 'text-ink-2 hover:text-ink'
-              }`}
-            >
-              Daftar
-            </button>
-          </div>
+        {/* Bar Filter: Grid 2x2 Rapi di HP (Semua langsung terlihat tanpa geser), Baris Garis Bawah Bersih di Desktop */}
+        <div
+          role="tablist"
+          aria-label="Filter kategori karya"
+          className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-0 sm:gap-6 border border-rule sm:border-0 sm:border-b sm:border-rule bg-paper sm:bg-transparent"
+        >
+          {filterOrder.map((key, idx) => {
+            const isActive = filter === key;
+            const count = countByFilter[key];
+            const mobileBorderClass = `${idx % 2 === 0 ? 'border-r border-rule sm:border-r-0' : ''} ${
+              idx < 2 ? 'border-b border-rule sm:border-b-0' : ''
+            }`;
+            return (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setFilter(key)}
+                className={`relative px-3.5 py-2.5 sm:px-0 sm:py-2.5 label-mono text-xs cursor-pointer transition-colors duration-150 min-h-[44px] flex items-center justify-between sm:justify-start gap-2 ${mobileBorderClass} ${
+                  isActive
+                    ? 'bg-paper-2 sm:bg-transparent text-ink font-bold'
+                    : 'bg-paper sm:bg-transparent text-ink-2 hover:text-ink'
+                }`}
+              >
+                <span className="truncate">{FILTER_META[key].label}</span>
+                <span className={isActive ? 'text-vermilion font-bold' : 'text-ink-3'}>
+                  {count}
+                </span>
+                {isActive && (
+                  <span
+                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-vermilion"
+                    aria-hidden="true"
+                  />
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* Konten Karya */}
+      {/* Konten Karya — Terkelompok Rapi pada Tab "Semua" (Tidak Campur Aduk) */}
       {isLoadingData ? (
-        <div className="w-full flex items-center justify-center py-24 bg-paper-2">
-          <span className="label-mono text-xs text-ink-2">Memuat</span>
+        <div className="w-full flex items-center justify-center py-24 bg-paper-2 border border-rule">
+          <span className="label-mono text-xs text-ink-2">Memuat karya...</span>
         </div>
       ) : publicItems.length === 0 ? (
-        <div className="py-20 text-center">
+        <div className="py-20 text-center border border-rule bg-paper-2">
           <p className="label-mono text-xs text-ink-2">Belum ada karya yang diterbitkan.</p>
         </div>
       ) : normalizedWorks.length === 0 ? (
-        <div className="py-20 text-center">
-          <p className="label-mono text-xs text-ink-2">Tidak ada karya untuk filter ini.</p>
+        <div className="py-20 text-center border border-rule bg-paper-2">
+          <p className="label-mono text-xs text-ink-2">Belum ada karya pada kategori ini.</p>
         </div>
-      ) : viewMode === 'daftar' ? (
-        /* Tampilan DAFTAR (WorkRow yang dipadatkan) */
-        <div className="divide-y divide-rule border-b border-rule">
-          {normalizedWorks.map((work, idx) => (
-            <WorkRow
-              key={work.id}
-              work={work}
-              index={idx}
-              openWork={openWork}
-              priority={idx === 0}
-            />
-          ))}
-        </div>
-      ) : (
-        /* Tampilan LEMBAR (ContactSheet, per tahun bila ada >= 2 tahun) */
+      ) : filter === 'semua' ? (
         <div className="space-y-12">
-          {worksByYear.map((group, gIdx) => (
-            <div key={group.year ?? gIdx} className="space-y-4">
-              {hasMultipleYears && group.year && (
-                <div className="border-t border-rule pt-4 pb-2">
-                  <span className="label-mono text-xs text-ink font-bold">
-                    {group.year}
-                  </span>
-                </div>
-              )}
+          {allGroups.map((group) => (
+            <section key={group.key} className="space-y-4">
+              <div className="flex items-baseline justify-between border-b border-rule pb-2">
+                <h2 className="font-serif text-xl sm:text-2xl text-ink font-semibold">
+                  {group.title}
+                </h2>
+                <span className="label-mono text-xs text-ink-2">
+                  {String(group.works.length).padStart(2, '0')} karya
+                </span>
+              </div>
               <ContactSheet
                 works={group.works}
                 openWork={openWork}
                 isFilmstripOnMobile={false}
               />
-            </div>
+            </section>
           ))}
         </div>
+      ) : (
+        <ContactSheet
+          works={normalizedWorks}
+          openWork={openWork}
+          isFilmstripOnMobile={false}
+        />
       )}
     </div>
   );

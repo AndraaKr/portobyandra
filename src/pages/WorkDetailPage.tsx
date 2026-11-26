@@ -62,26 +62,40 @@ export const WorkDetailPage: React.FC = () => {
   const compactNumber = (val: number) =>
     new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }).format(val);
 
+  const getPlatformButtonLabel = (url: string): string => {
+    const lower = url.toLowerCase();
+    if (lower.includes('youtube.com') || lower.includes('youtu.be')) return 'Tonton di YouTube';
+    if (lower.includes('instagram.com')) return 'Lihat di Instagram';
+    if (lower.includes('tiktok.com')) return 'Tonton di TikTok';
+    if (lower.includes('facebook.com') || lower.includes('fb.watch')) return 'Lihat di Facebook';
+    if (lower.includes('linkedin.com')) return 'Lihat di LinkedIn';
+    return 'Lihat Postingan Asli';
+  };
+
   const renderQuickMetricsBlock = () => {
     const viewsCount = marketingResult ? compactNumber(marketingResult.resultValue) : null;
-    const directUrl = work.projectUrl || marketingResult?.evidenceUrl || work.videoUrl;
+    // Hanya tampilkan tombol eksternal jika memang ada tautan postingan asli (projectUrl / evidenceUrl),
+    // bukan fallback ke videoUrl internal (MP4/unlisted).
+    const directUrl = work.projectUrl?.trim() || marketingResult?.evidenceUrl?.trim() || '';
 
     if (!viewsCount && !work.metrics && !directUrl) return null;
 
     return (
       <div className="border-t border-rule pt-4 space-y-3">
-        <div>
-          <span className="label-mono text-xs text-ink block mb-1 font-semibold">Hasil</span>
-          {viewsCount ? (
-            <p className="font-serif text-3xl text-ink font-bold">
-              {viewsCount} <span className="text-base font-sans font-normal text-ink-2">views</span>
-            </p>
-          ) : work.metrics ? (
-            <p className="font-serif text-2xl text-ink font-bold">
-              {work.metrics}
-            </p>
-          ) : null}
-        </div>
+        {(viewsCount || work.metrics) && (
+          <div>
+            <span className="label-mono text-xs text-ink block mb-1 font-semibold">Hasil</span>
+            {viewsCount ? (
+              <p className="font-serif text-3xl text-ink font-bold">
+                {viewsCount} <span className="text-base font-sans font-normal text-ink-2">views</span>
+              </p>
+            ) : (
+              <p className="font-serif text-2xl text-ink font-bold">
+                {work.metrics}
+              </p>
+            )}
+          </div>
+        )}
 
         {directUrl && (
           <div className="pt-1">
@@ -91,7 +105,7 @@ export const WorkDetailPage: React.FC = () => {
               rel="noreferrer"
               className="btn-primary text-xs inline-flex items-center gap-1.5 min-h-[44px]"
             >
-              <span>Tonton di platform asli</span>
+              <span>{getPlatformButtonLabel(directUrl)}</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-paper" />
             </a>
           </div>
@@ -175,16 +189,6 @@ export const WorkDetailPage: React.FC = () => {
               <div className="border-t border-rule pt-4">
                 <span className="label-mono text-xs text-ink block mb-1">Alat</span>
                 <span className="label-mono text-xs text-ink-2">{work.tools.join(' / ')}</span>
-              </div>
-            )}
-
-            {/* Hasil */}
-            {work.metrics && (
-              <div className="border-t border-rule pt-4">
-                <span className="label-mono text-xs text-ink block mb-1">Hasil</span>
-                <p className="text-ink-2 text-sm">
-                  {work.metrics}
-                </p>
               </div>
             )}
 

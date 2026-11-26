@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowDown, ArrowUpRight, Play } from 'lucide-react';
-import type { Work } from '../../utils/work';
+import { isAiMotionWork, type Work } from '../../utils/work';
 import { MediaFrame } from '../work/MediaFrame';
 import { SheetItem } from '../work/SheetItem';
 
@@ -89,7 +89,14 @@ export const HomeWorkGrid: React.FC<HomeWorkGridProps> = ({ works, openWork, onS
               work.roles && work.roles.length > 0
                 ? work.roles.map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(' / ')
                 : null;
-            const topMeta = [work.category, work.client].filter(Boolean).join(' · ');
+            const isAi = isAiMotionWork(work);
+            const displayCategory =
+              work.category === 'Desain'
+                ? 'Desain'
+                : isAi
+                ? 'AI & Motion 3D'
+                : 'Video Editing';
+            const topMeta = [displayCategory, work.client].filter(Boolean).join(' · ');
             const bottomMeta = [roleText, durationText, work.workYear ? String(work.workYear) : null]
               .filter(Boolean)
               .join(' · ');
@@ -153,7 +160,7 @@ export const HomeWorkGrid: React.FC<HomeWorkGridProps> = ({ works, openWork, onS
                         </span>
                       </div>
                     )}
-                    {work.aiAssisted && (
+                    {isAi && (
                       <div className="absolute bottom-1.5 right-1.5 pointer-events-none z-10">
                         <span className="media-chip font-bold">AI</span>
                       </div>

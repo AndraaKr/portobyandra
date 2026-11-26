@@ -62,3 +62,25 @@ export const formatDuration = (s?: number) => {
 };
 
 export const formatRoles = (r: WorkRole[]) => (r?.length ? r.map((x) => ROLE_LABEL[x]).join(' / ') : '—');
+
+/**
+ * Mendeteksi apakah karya video termasuk kategori AI & Motion 3D
+ * (baik lewat flag aiAssisted maupun perangkat AI/kode 3D seperti Remotion, Three.js, Claude, Gemini).
+ */
+export function isAiMotionWork(item: { aiAssisted?: boolean; tools?: string[]; category?: string }): boolean {
+  if (item.category === 'Desain') return false;
+  if (item.aiAssisted) return true;
+  const toolsLower = (item.tools || []).map((t) => t.toLowerCase());
+  return toolsLower.some(
+    (t) =>
+      t.includes('remotion') ||
+      t.includes('three.js') ||
+      t.includes('claude') ||
+      t.includes('gemini') ||
+      t.includes('runway') ||
+      t.includes('kling') ||
+      t.includes('veo') ||
+      t.includes('midjourney') ||
+      /\bai\b/.test(t)
+  );
+}

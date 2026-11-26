@@ -28,7 +28,7 @@ export const HomePage: React.FC = () => {
   // Form Kontak Langsung di Beranda
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
-  const [contactProjectType, setContactProjectType] = useState('Video Editing & Motion');
+  const [contactProjectType, setContactProjectType] = useState('Video Editing');
   const [contactMessage, setContactMessage] = useState('');
   const [isContactSubmitting, setIsContactSubmitting] = useState(false);
   const [contactStatus, setContactStatus] = useState<{ type: 'BERHASIL' | 'GALAT'; text: string } | null>(null);
@@ -618,9 +618,10 @@ export const HomePage: React.FC = () => {
                   onChange={(e) => setContactProjectType(e.target.value)}
                   className="select-swiss h-11"
                 >
-                  <option value="Video Editing & Motion">Video Editing &amp; Motion</option>
-                  <option value="Digital Marketing & Konten AI">Digital Marketing &amp; Konten AI</option>
-                  <option value="Desain Grafis & Editorial">Desain Grafis &amp; Editorial</option>
+                  <option value="Video Editing">Video Editing</option>
+                  <option value="Konten AI">Konten AI</option>
+                  <option value="Desain Grafis">Desain Grafis</option>
+                  <option value="Sosial Media">Sosial Media</option>
                   <option value="Lainnya">Lainnya</option>
                 </select>
               </div>
