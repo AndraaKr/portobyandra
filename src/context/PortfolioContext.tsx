@@ -895,8 +895,6 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const getMarketingResultForWork = (work: { slug: string; id?: string; title?: string; client?: string }): MarketingResult | undefined => {
     if (!work || !work.slug) return undefined;
     const workSlug = work.slug.toLowerCase();
-    const workTitle = work.title?.toLowerCase() || '';
-    const workClient = (work.client || '').toLowerCase();
 
     return marketingResults.find((m) => {
       if (!m.published) return false;
@@ -904,29 +902,6 @@ export const PortfolioProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (slugs.includes(workSlug)) return true;
       if (work.id && slugs.includes(work.id.toLowerCase())) return true;
       if (m.slug && m.slug.toLowerCase() === workSlug) return true;
-
-      // Pencocokan relasi karya: bila slug mengacu pada edukasi 3D / Reja Aton
-      if (
-        (workSlug === 'edu-3' || workSlug === 'edukasi-3d' || workSlug.startsWith('edu')) &&
-        (m.slug === 'kampanye-edukasi-energi-bersih' || slugs.includes('reja-aton-brand-film') || slugs.includes('edukasi-3d') || slugs.includes('edu-3'))
-      ) {
-        return true;
-      }
-
-      // Cocokkan bila judul atau slug saling beririsan
-      if (workTitle && m.title) {
-        const mTitleLower = m.title.toLowerCase();
-        if (mTitleLower.includes(workTitle) || workTitle.includes(mTitleLower)) {
-          return true;
-        }
-        // Irisan kata kunci signifikan (mis. "edukasi")
-        const workWords = workTitle.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
-        const hasKeywordMatch = workWords.some((w) => mTitleLower.includes(w) || (m.contentSummary || '').toLowerCase().includes(w));
-        if (hasKeywordMatch && (workClient.includes('reja') || (m.organization || '').toLowerCase().includes('reja') || workWords.includes('edukasi'))) {
-          return true;
-        }
-      }
-
       return false;
     });
   };

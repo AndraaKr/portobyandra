@@ -73,25 +73,26 @@ export const WorkDetailPage: React.FC = () => {
   };
 
   const renderQuickMetricsBlock = () => {
-    const viewsCount = marketingResult ? compactNumber(marketingResult.resultValue) : null;
+    const ownMetrics = work.metrics?.trim() || '';
+    const viewsCount = !ownMetrics && marketingResult ? compactNumber(marketingResult.resultValue) : null;
     // Hanya tampilkan tombol eksternal jika memang ada tautan postingan asli (projectUrl / evidenceUrl),
     // bukan fallback ke videoUrl internal (MP4/unlisted).
     const directUrl = work.projectUrl?.trim() || marketingResult?.evidenceUrl?.trim() || '';
 
-    if (!viewsCount && !work.metrics && !directUrl) return null;
+    if (!ownMetrics && !viewsCount && !directUrl) return null;
 
     return (
       <div className="border-t border-rule pt-4 space-y-3">
-        {(viewsCount || work.metrics) && (
+        {(ownMetrics || viewsCount) && (
           <div>
             <span className="label-mono text-xs text-ink block mb-1 font-semibold">Hasil</span>
-            {viewsCount ? (
-              <p className="font-serif text-3xl text-ink font-bold">
-                {viewsCount} <span className="text-base font-sans font-normal text-ink-2">views</span>
+            {ownMetrics ? (
+              <p className="font-serif text-2xl text-ink font-bold">
+                {ownMetrics}
               </p>
             ) : (
-              <p className="font-serif text-2xl text-ink font-bold">
-                {work.metrics}
+              <p className="font-serif text-3xl text-ink font-bold">
+                {viewsCount} <span className="text-base font-sans font-normal text-ink-2">views</span>
               </p>
             )}
           </div>
