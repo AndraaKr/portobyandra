@@ -3,6 +3,7 @@ import { PortfolioProvider, usePortfolio } from './context/PortfolioContext';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { ToastContainer } from './components/ToastContainer';
+import { VercelAnalyticsTracker } from './components/VercelAnalyticsTracker';
 import { Playhead } from './components/motion/Playhead';
 import { HomePage } from './pages/HomePage';
 import { ExperiencePage } from './pages/ExperiencePage';
@@ -190,6 +191,9 @@ const AppContent: React.FC = () => {
 
       {/* Toast Notifications */}
       <ToastContainer />
+
+      {/* Vercel Web Analytics (Produksi & Tracking Rute Otomatis) */}
+      <VercelAnalyticsTracker activeTab={activeTab} activeWorkSlug={activeWorkSlug} />
     </div>
   );
 };

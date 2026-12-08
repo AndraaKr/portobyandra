@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { 
   ShieldCheck, 
   Briefcase, 
@@ -30,6 +30,7 @@ import {
   ChevronDown,
   Play,
   Star,
+  BarChart3,
 } from 'lucide-react';
 import { usePortfolio } from '../context/PortfolioContext';
 import { Experience, PortfolioItem, ContactMessage, Certificate, MarketingResult, EducationItem, SkillCategory } from '../types';
@@ -42,7 +43,13 @@ import { downloadAtsCvPdf } from '../utils/generateAtsPdf';
 import { AtsCvModal } from '../components/AtsCvModal';
 import { normalizeWork, PUBLIC_CATEGORIES, isAiMotionWork, formatDuration } from '../utils/work';
 
-type AdminTab = 'portfolio' | 'marketing' | 'experience' | 'certificates' | 'messages' | 'backup' | 'account' | 'profile';
+const VisitorAnalyticsDashboard = lazy(() =>
+  import('../components/admin/VisitorAnalyticsDashboard').then((m) => ({
+    default: m.VisitorAnalyticsDashboard,
+  }))
+);
+
+type AdminTab = 'portfolio' | 'analytics' | 'marketing' | 'experience' | 'certificates' | 'messages' | 'backup' | 'account' | 'profile';
 
 export const AdminDashboardPage: React.FC = () => {
   const { 
@@ -701,6 +708,7 @@ export const AdminDashboardPage: React.FC = () => {
       <div className="flex flex-wrap items-center gap-2 border-b border-rule pb-3 label-mono">
         {[
           { id: 'portfolio', label: `Kelola Portofolio (${portfolioItems.length})`, icon: Layers },
+          { id: 'analytics', label: 'Analitik Pengunjung', icon: BarChart3 },
           { id: 'marketing', label: `Kelola Marketing (${marketingResults.length})`, icon: TrendingUp },
           { id: 'experience', label: `Kelola Pengalaman (${experiences.length})`, icon: Briefcase },
           { id: 'certificates', label: `Sertifikat & Pelatihan (${certForm.length})`, icon: Award },
@@ -2068,6 +2076,21 @@ export const AdminDashboardPage: React.FC = () => {
             </button>
           </form>
         </div>
+      )}
+
+      {/* ========================================================
+          TAB: ANALITIK PENGUNJUNG (VERCEL WEB ANALYTICS — DARK MODE)
+          ======================================================== */}
+      {currentAdminTab === 'analytics' && (
+        <Suspense
+          fallback={
+            <div className="p-8 border border-rule label-mono text-xs text-ink-2 text-center">
+              Memuat dashboard analitik pengunjung…
+            </div>
+          }
+        >
+          <VisitorAnalyticsDashboard />
+        </Suspense>
       )}
 
       {/* Modals */}
