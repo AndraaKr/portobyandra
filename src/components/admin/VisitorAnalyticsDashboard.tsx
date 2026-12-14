@@ -14,8 +14,10 @@ import {
   Users,
   Eye,
   ArrowUpDown,
+  ShieldCheck,
 } from 'lucide-react';
 import { supabase } from '../../lib/supabaseClient';
+import { isOwnerDeviceIgnored, setOwnerDeviceIgnored } from '../VercelAnalyticsTracker';
 import { TrafficChart } from './TrafficChart';
 import type {
   AnalyticsApiResponse,
@@ -132,6 +134,7 @@ export const VisitorAnalyticsDashboard: React.FC = () => {
   const [environment, setEnvironment] = useState<AnalyticsEnvironment>('production');
   const [clientTab, setClientTab] = useState<ClientTab>('browser');
   const [tableDesc, setTableDesc] = useState(true);
+  const [ignoreSelf, setIgnoreSelf] = useState<boolean>(() => isOwnerDeviceIgnored());
 
   const [loading, setLoading] = useState(true);
   const [payload, setPayload] = useState<AnalyticsApiResponse | null>(null);
@@ -283,6 +286,27 @@ export const VisitorAnalyticsDashboard: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {/* Toggle Abaikan Perangkat Owner */}
+          <button
+            type="button"
+            onClick={() => {
+              const next = !ignoreSelf;
+              setIgnoreSelf(next);
+              setOwnerDeviceIgnored(next);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 border label-mono text-xs cursor-pointer transition-colors duration-150"
+            style={{
+              backgroundColor: ignoreSelf ? 'var(--ad-success-soft)' : 'var(--ad-warning-soft)',
+              borderColor: ignoreSelf ? 'var(--ad-success)' : 'var(--ad-warning)',
+              color: ignoreSelf ? 'var(--ad-success)' : 'var(--ad-warning)',
+              borderRadius: '4px',
+            }}
+            title="Kecualikan browser/laptop ini agar kunjunganmu sendiri tidak dihitung sebagai pengunjung"
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>{ignoreSelf ? 'Perangkat Owner: Diabaikan' : 'Perangkat Owner: Dilacak'}</span>
+          </button>
+
           {/* Environment Filter */}
           <div
             className="inline-flex border"

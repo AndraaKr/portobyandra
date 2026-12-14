@@ -193,7 +193,11 @@ const AppContent: React.FC = () => {
       <ToastContainer />
 
       {/* Vercel Web Analytics (Produksi & Tracking Rute Otomatis) */}
-      <VercelAnalyticsTracker activeTab={activeTab} activeWorkSlug={activeWorkSlug} />
+      <VercelAnalyticsTracker
+        activeTab={activeTab}
+        activeWorkSlug={activeWorkSlug}
+        isAdminLoggedIn={Boolean(currentUser)}
+      />
     </div>
   );
 };
